@@ -127,3 +127,22 @@ renderParent = function(){ origRenderParent(); paint(); };
 start();
 setInterval(() => { if (current === "parent") paint(); }, 30000);
 })();
+
+/* ---------- short transfer codes: a locked copy of progress stored with the app ---------- */
+(function(){
+  const ALPH = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+  function norm(t){ const raw = String(t || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/^T/, ""); if (raw.length !== 16 || [...raw].some(c => !ALPH.includes(c))) return null; return "T-" + raw.match(/.{4}/g).join("-"); }
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  window.pipFetchTransfer = async function(code){
+    const c = norm(code); if (!c) throw new Error("bad code");
+    const enc = new TextEncoder();
+    const id = hex(await crypto.subtle.digest("SHA-256", enc.encode("pip-transfer:" + c))).slice(0, 24);
+    const r = await fetch("transfer/" + id + ".bin?v=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("not found");
+    const data = new Uint8Array(await r.arrayBuffer());
+    const salt = data.slice(0, 16), iv = data.slice(16, 28), ct = data.slice(28);
+    const base = await crypto.subtle.importKey("raw", enc.encode(c), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+    return new TextDecoder().decode(pt).trim();
+  };
+})();

@@ -411,7 +411,8 @@ input{-webkit-user-select:text;user-select:text}
       <p id="xferMsg" style="margin:0"></p>
       <label for="xferText" class="note">Progress code</label>
       <textarea id="xferText" rows="4" spellcheck="false" autocomplete="off"></textarea>
-      <div class="btnrow"><button class="pbtn" id="xferGo">Load it</button><button class="pbtn ghost" id="xferClose">Close</button></div>
+      <div class="btnrow"><button class="pbtn" id="xferGo">Load it</button><button class="pbtn ghost" id="xferFileBtn">Load from a file</button><button class="pbtn ghost" id="xferClose">Close</button></div>
+      <input type="file" id="xferFile" accept=".txt,text/plain" hidden>
     </div>
     <div id="resetConfirm" hidden class="panel" style="background:#fde4e4">
       <p style="margin:0">This erases every star, sticker and score. It can't be undone.</p>
@@ -1220,9 +1221,16 @@ document.getElementById("sUnlock").onclick=e=>{state.settings.unlockAll=!state.s
   document.getElementById("exportBtn").onclick=async()=>{const code="PIP1:"+btoa(unescape(encodeURIComponent(JSON.stringify(state))));box.hidden=false;go.hidden=true;ta.value=code;ta.readOnly=true;
     let copied=false;try{await navigator.clipboard.writeText(code);copied=true}catch(e){}
     msg.textContent=(copied?"Copied! ":"Select all of the code below and copy it. ")+"On the other device, open Grown-ups → Load progress code and paste it.";ta.focus();ta.select()};
-  document.getElementById("importBtn").onclick=()=>{box.hidden=false;go.hidden=false;ta.readOnly=false;ta.value="";msg.textContent="Paste a progress code from another device. It replaces the progress saved here.";ta.focus()};
+  document.getElementById("importBtn").onclick=()=>{box.hidden=false;go.hidden=false;ta.readOnly=false;ta.value="";msg.textContent="Paste a progress code from another device, or type a short transfer code (T-XXXX-…). It replaces the progress saved here.";ta.focus()};
   document.getElementById("xferClose").onclick=()=>{box.hidden=true};
-  go.onclick=()=>{const raw=ta.value.trim();try{if(!raw.startsWith("PIP1:"))throw 0;const obj=JSON.parse(decodeURIComponent(escape(atob(raw.slice(5)))));if(!obj||typeof obj!=="object"||!obj.items)throw 0;
+  const fileIn=document.getElementById("xferFile");
+  document.getElementById("xferFileBtn").onclick=()=>{fileIn.value="";fileIn.click()};
+  fileIn.onchange=async()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;msg.textContent="Reading the file…";
+    try{const t=(await f.text()).trim();ta.readOnly=false;ta.value=t;go.hidden=false;go.onclick()}catch(e){msg.textContent="That file couldn't be read. Make sure it's the progress code file (it starts with PIP1:)."}};
+  go.onclick=async()=>{let raw=ta.value.trim();
+    if(/^T[-\s]?[0-9A-Z]{4}/i.test(raw)&&!raw.startsWith("PIP1:")){if(!window.pipFetchTransfer){msg.textContent="Short transfer codes work in the installed app.";return}
+      msg.textContent="Loading…";try{raw=await window.pipFetchTransfer(raw)}catch(e){msg.textContent="That transfer code didn't work. Check each letter and number, then try again.";return}}
+    try{if(!raw.startsWith("PIP1:"))throw 0;const obj=JSON.parse(decodeURIComponent(escape(atob(raw.slice(5)))));if(!obj||typeof obj!=="object"||!obj.items)throw 0;
       state=normalize(obj);save();msg.textContent="Progress loaded!";renderHome();renderParent();document.getElementById("xfer").hidden=false;document.getElementById("xferMsg").textContent="Progress loaded!";document.getElementById("xferGo").hidden=true}
     catch(e){msg.textContent="That code didn't work. Copy the whole code again, starting with PIP1:, and paste it here."}}})();
 document.getElementById("resetBtn").onclick=()=>{document.getElementById("resetConfirm").hidden=false};
