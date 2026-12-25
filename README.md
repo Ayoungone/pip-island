@@ -25,7 +25,7 @@ Pick one:
 - **Android (Chrome):** open the address → ⋮ menu → "Install app" (or "Add to Home screen").
 - **Computer (Chrome or Edge):** open the address → install icon in the address bar.
 
-Open it once while online so it can save everything for offline use (about 17 MB).
+Open it once while online so it can save everything for offline use (about 24 MB).
 
 ## 3. Bring over his progress
 
@@ -37,8 +37,18 @@ The same buttons move progress between any two devices.
 
 ## Updating later
 
-Upload the new files over the old ones. Change `VERSION` at the top of `sw.js`
-so installed copies pick up the new voice files.
+Upload the new files over the old ones. Installed copies pick up the update the
+next time they open online, and only download the files that changed.
+
+## What's in here
+
+- `js/core.js` saved progress, merging, the learning engine and the voice player
+- `js/content.js`, `js/books.js` words, facts, skills and stories
+- `js/questions.js`, `js/play.js` lessons, questions, bonus games and check-ups
+- `js/write.js` letter roads and finger-space measuring
+- `js/race.js`, `js/shapes3d.js` 3D racing and shapes (three.js r147, MIT license, in `vendor/`)
+- `js/world.js`, `js/parent.js` the island, library, shop, garage and parent dashboard
+- `voice/` pre-recorded lines, letter sounds and word timings
 
 ## Tip: lock him into the app
 
@@ -48,7 +58,7 @@ so installed copies pick up the new voice files.
 
 ## Automatic sync (Firebase)
 
-`firebase-config.js` holds the Firebase web settings. Once it's filled in, each
+`sync-config.js` holds the Firebase web settings. Once it's filled in, each
 device can turn on sync under Grown-ups → "Sync across devices". The first
 device starts sync and gets a family code (PIP-XXXX-XXXX-XXXX-XXXX), and other
 devices join with that code. Progress from every device is merged, not

@@ -11,38 +11,8 @@ const SY = { ref: null, unsub: null, writing: false, dirty: false, timer: null, 
 
 /* ---------- merging ---------- */
 function canon(v){ if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}"; return JSON.stringify(v); }
-function clean(S, R){ // drop anything from before a "reset all progress"
-  if (!S) return null; if (!R) return S;
-  if ((S.updated || 0) < R) return { updated: S.updated, name: S.name, settings: S.settings, resetAt: R };
-  const o = JSON.parse(JSON.stringify(S));
-  Object.keys(o.items || {}).forEach(k => { if ((o.items[k].t || 0) < R) delete o.items[k]; });
-  o.log = (o.log || []).filter(e => e.t >= R); o.sessions = (o.sessions || []).filter(e => e.t >= R);
-  Object.keys(o.diag || {}).forEach(k => { if (o.diag[k].t < R) delete o.diag[k]; });
-  Object.keys(o.days || {}).forEach(d => { if (new Date(d + "T23:59:59").getTime() < R) delete o.days[d]; });
-  return o;
-}
-function mergeStates(A0, B0){
-  const R = Math.max((A0 && A0.resetAt) || 0, (B0 && B0.resetAt) || 0);
-  const A = clean(A0, R), B = clean(B0, R); if (!A) return B; if (!B) return A;
-  const newer = (A.updated || 0) >= (B.updated || 0) ? A : B;
-  const o = JSON.parse(JSON.stringify(newer));
-  const keys = (x, y) => [...new Set([...Object.keys(x || {}), ...Object.keys(y || {})])];
-  o.items = {}; keys(A.items, B.items).forEach(k => { const x = (A.items || {})[k], y = (B.items || {})[k];
-    o.items[k] = !x ? y : !y ? x : (((x.t || 0) > (y.t || 0)) || ((x.t || 0) === (y.t || 0) && (x.a || 0) >= (y.a || 0))) ? x : y; });
-  const seen = new Set();
-  o.log = [...(A.log || []), ...(B.log || [])].filter(e => { const k = e.k + "@" + e.t; if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => x.t - y.t).slice(-400);
-  o.days = {}; keys(A.days, B.days).forEach(d => { const x = (A.days || {})[d], y = (B.days || {})[d];
-    if (!x || !y) { o.days[d] = x || y; return; } const big = (x.n || 0) >= (y.n || 0) ? x : y;
-    o.days[d] = Object.assign({}, big, { secs: Math.max(x.secs || 0, y.secs || 0), play: Math.max(x.play || 0, y.play || 0) }); });
-  const st = new Set();
-  o.sessions = [...(A.sessions || []), ...(B.sessions || [])].filter(s => { if (st.has(s.t)) return false; st.add(s.t); return true; }).sort((x, y) => x.t - y.t).slice(-120);
-  o.stickers = [...new Set([...(A.stickers || []), ...(B.stickers || [])])];
-  o.stars = Math.max(A.stars || 0, B.stars || 0); o.padCount = Math.max(A.padCount || 0, B.padCount || 0);
-  o.diag = {}; keys(A.diag, B.diag).forEach(k => { const x = (A.diag || {})[k], y = (B.diag || {})[k]; o.diag[k] = !x ? y : !y ? x : (x.t >= y.t ? x : y); });
-  o.updated = Math.max(A.updated || 0, B.updated || 0); if (R) o.resetAt = R;
-  return o;
-}
-window.pipMergeStates = mergeStates;
+/* merging lives in core.js so both versions of the app share it */
+const mergeStates = window.pipMergeStates;
 
 /* ---------- Firebase ---------- */
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
